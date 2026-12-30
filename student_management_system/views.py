@@ -3,31 +3,8 @@ from app.EmailBackEnd import EmailBackEnd
 from django.contrib.auth import authenticate,logout,login 
 from django.contrib import messages 
 from django.contrib.auth.decorators import login_required 
+from app.demo_seed import GUEST_EMAIL, GUEST_PASSWORD, ensure_guest_user, ensure_sample_data
 from app.models import CustomUser
-
-GUEST_EMAIL = 'guest@erp.com'
-GUEST_PASSWORD = 'guest123'
-GUEST_USER_TYPE = '1'
-
-
-def ensure_guest_user():
-    if CustomUser.objects.filter(email=GUEST_EMAIL).exists():
-        return
-    username = 'guest'
-    counter = 1
-    while CustomUser.objects.filter(username=username).exists():
-        username = f'guest_{counter}'
-        counter += 1
-    CustomUser.objects.create_user(
-        username=username,
-        email=GUEST_EMAIL,
-        password=GUEST_PASSWORD,
-        first_name='Guest',
-        last_name='User',
-        user_type=GUEST_USER_TYPE,
-        is_staff=False,
-        is_superuser=False,
-    )
 
 
 def BASE(request):
@@ -43,6 +20,7 @@ def doLogin(request):
     password = request.POST.get('password')
     if email == GUEST_EMAIL and password == GUEST_PASSWORD:
         ensure_guest_user()
+        ensure_sample_data()
     user = EmailBackEnd.authenticate(request,username=email,
                                             password=password,)
     if user!=None:
