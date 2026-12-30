@@ -5,6 +5,31 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required 
 from app.models import CustomUser
 
+GUEST_EMAIL = 'guest@erp.com'
+GUEST_PASSWORD = 'guest123'
+GUEST_USER_TYPE = '1'
+
+
+def ensure_guest_user():
+    if CustomUser.objects.filter(email=GUEST_EMAIL).exists():
+        return
+    username = 'guest'
+    counter = 1
+    while CustomUser.objects.filter(username=username).exists():
+        username = f'guest_{counter}'
+        counter += 1
+    CustomUser.objects.create_user(
+        username=username,
+        email=GUEST_EMAIL,
+        password=GUEST_PASSWORD,
+        first_name='Guest',
+        last_name='User',
+        user_type=GUEST_USER_TYPE,
+        is_staff=False,
+        is_superuser=False,
+    )
+
+
 def BASE(request):
     return render(request, 'base.html')
 
@@ -12,9 +37,14 @@ def LOGIN(request):
     return render(request, 'login.html') 
 
 def doLogin(request):
-    if request.method == "POST":
-        user = EmailBackEnd.authenticate(request,username=request.POST.get('email'),
-                                                password=request.POST.get('password'),)
+    if request.method != "POST":
+        return redirect('login')
+    email = request.POST.get('email')
+    password = request.POST.get('password')
+    if email == GUEST_EMAIL and password == GUEST_PASSWORD:
+        ensure_guest_user()
+    user = EmailBackEnd.authenticate(request,username=email,
+                                            password=password,)
     if user!=None:
         login(request,user)
         user_type = user.user_type
@@ -62,7 +92,10 @@ def PROFILE_UPDATE(request):
             customuser.last_name = last_name
             
             if password !=None and password != "":
-                customuser.set_password(password)
+                if customuser.email == GUEST_EMAIL:
+                    messages.warning(request, 'Password cannot be changed for the guest account.')
+                else:
+                    customuser.set_password(password)
             if profile_pic !=None and profile_pic != "":
                 customuser.profile_pic = profile_pic
             customuser.save()
